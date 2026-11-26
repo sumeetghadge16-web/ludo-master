@@ -1,0 +1,192 @@
+/* Traditional Classic 15x15 Ludo Board */
+.ludo-board-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  aspect-ratio: 1 / 1;
+  background-color: #000000; /* Solid black outer frame matching physical board */
+  padding: 6px;
+  border-radius: 4px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.classic-grid {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  grid-template-rows: repeat(15, 1fr);
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Individual Board Track Cell (Mathematically Equal Square) */
+.board-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #CBD5E1;
+  box-sizing: border-box;
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+
+/* Home Bases (6x6 corner quadrants) */
+.base-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: 1px solid #CBD5E1;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+/* Inset white square inside home base: exactly 4x4 of the 6x6 area (66.66%) */
+.base-white-box {
+  width: 66.66%;
+  height: 66.66%;
+  background-color: #FFFFFF;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  box-sizing: border-box;
+  padding: 6px;
+}
+
+/* Circular pocket spots inside the base white square */
+.base-spot {
+  width: 74%;
+  height: 74%;
+  max-width: 38px;
+  max-height: 38px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.empty-spot-circle {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 1.5px dashed #CBD5E1;
+}
+
+/* Central 3x3 Finishing Area */
+.center-finish-zone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #CBD5E1;
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: #FFFFFF;
+}
+
+.finish-triangles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Outlined 5-pointed star on safe squares */
+.safe-star-svg {
+  width: 64%;
+  height: 64%;
+  stroke: #1E293B;
+  fill: none;
+  stroke-width: 1.8;
+  display: block;
+}
+
+/* Directional arrows at home lane entrances */
+.lane-arrow-icon {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1E293B;
+  line-height: 1;
+}
+
+/* Simplified Traditional Player Token */
+.piece-token {
+  position: absolute;
+  width: 76%;
+  height: 76%;
+  max-width: 28px;
+  max-height: 28px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1.5px 3.5px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  box-sizing: border-box;
+  transition: transform 0.15s ease;
+}
+
+.piece-token:hover {
+  transform: scale(1.15);
+  z-index: 30;
+}
+
+/* Subtle Movable Piece Hopping Animation */
+@keyframes pieceHop {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.14);
+  }
+}
+
+.piece-token.movable {
+  cursor: pointer;
+  animation: pieceHop 0.75s infinite alternate ease-in-out;
+  outline: 2px solid #FFFFFF;
+  outline-offset: 1px;
+  z-index: 25;
+}
+
+/* Extended 6-Player SVG Board container */
+.ludo-board-container {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  aspect-ratio: 1 / 1;
+  background-color: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  padding: 8px;
+  border: 1px solid #CBD5E1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.extended-svg-board {
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}

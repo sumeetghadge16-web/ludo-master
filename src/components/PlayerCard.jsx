@@ -1,5 +1,4 @@
 import React from 'react';
-import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { PLAYER_COLORS } from '../game/constants.js';
 import { calculatePlayerStats } from '../game/gameUtils.js';
 
@@ -7,9 +6,7 @@ export function PlayerCard({
   player,
   isCurrentTurn,
   score,
-  pieces,
-  onAdjustScore,
-  onResetScore
+  pieces
 }) {
   const colorDef = PLAYER_COLORS[player.color] || {
     hex: '#EF4444',
@@ -76,41 +73,12 @@ export function PlayerCard({
         </div>
       </div>
 
-      {/* Manual Score Controls */}
+      {/* Kill / Capture Score Display */}
       <div className="score-control-bar">
         <div className="score-number-group">
-          <span className="score-title">Score</span>
-          <span className="score-value">{score || 0}</span>
+          <span className="score-title">Captures (Kills)</span>
         </div>
-
-        <div className="score-btn-group">
-          <button
-            className="btn-score-tweak"
-            onClick={() => onAdjustScore(player.id, 1)}
-            title="Add 1 point"
-            aria-label="Add 1 point"
-          >
-            <Plus size={13} />
-          </button>
-          <button
-            className="btn-score-tweak"
-            onClick={() => onAdjustScore(player.id, -1)}
-            disabled={score <= 0}
-            title="Subtract 1 point"
-            aria-label="Subtract 1 point"
-          >
-            <Minus size={13} />
-          </button>
-          <button
-            className="btn-score-tweak"
-            onClick={() => onResetScore(player.id)}
-            disabled={score <= 0}
-            title="Reset this player's score"
-            aria-label="Reset this player's score"
-          >
-            <RotateCcw size={12} />
-          </button>
-        </div>
+        <span className="score-value">{score || 0}</span>
       </div>
     </div>
   );

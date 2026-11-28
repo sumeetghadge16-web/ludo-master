@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Dices, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import React from 'react';
+import { Dices, Sparkles } from 'lucide-react';
 import { PLAYER_COLORS } from '../game/constants.js';
 
 export function Dice({
@@ -7,12 +7,10 @@ export function Dice({
   diceRolled,
   isRolling,
   currentPlayer,
-  legalMoves,
+  legalMoves = [],
   onRoll,
-  onDebugSetDice,
   isWon
 }) {
-  const [showDevTools, setShowDevTools] = useState(false);
   const colorDef = PLAYER_COLORS[currentPlayer.color] || {
     hex: '#EF4444',
     borderHex: '#DC2626',
@@ -50,23 +48,23 @@ export function Dice({
 
   return (
     <div className="dice-panel-card">
-      <div className="dice-turn-header">
+      <div className="dice-player-banner">
         <span
-          className="player-color-indicator-dot"
+          className="dice-player-dot"
           style={{ backgroundColor: colorDef.hex }}
         />
-        <span className="player-turn-name">{currentPlayer.name}'s Turn</span>
+        <span className="dice-player-name">{currentPlayer.name}&apos;s Turn</span>
       </div>
 
-      <div className="dice-box-area">
+      <div className="dice-face-wrapper">
         <div
-          className={`traditional-dice ${isRolling ? 'rolling' : ''}`}
+          className={`traditional-die ${isRolling ? 'rolling' : ''}`}
           onClick={canRoll ? onRoll : undefined}
-          title={canRoll ? 'Click to Roll Dice' : ''}
           style={{
             cursor: canRoll ? 'pointer' : 'default',
-            borderColor: diceRolled ? colorDef.hex : '#CBD5E1'
+            borderColor: colorDef.borderHex || '#CBD5E1'
           }}
+          title={canRoll ? 'Click die or button to roll' : undefined}
         >
           {renderPips(diceValue)}
         </div>
@@ -107,33 +105,6 @@ export function Dice({
           )}
         </div>
       )}
-
-      {/* Developer / QA Simulator */}
-      <div className="dev-roll-section">
-        <button
-          onClick={() => setShowDevTools(!showDevTools)}
-          className="btn-dev-toggle"
-        >
-          <span>Test / Simulate Roll</span>
-          {showDevTools ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        </button>
-
-        {showDevTools && (
-          <div className="dev-buttons-row">
-            {[1, 2, 3, 4, 5, 6].map((num) => (
-              <button
-                key={num}
-                onClick={() => onDebugSetDice(num)}
-                disabled={isWon}
-                className="btn-dev-num"
-                title={`Simulate roll of ${num}`}
-              >
-                {num}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

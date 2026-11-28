@@ -195,6 +195,7 @@ export function gameReducer(state, action) {
 
       // Check captures
       let hasCaptured = false;
+      let pointsEarned = 0;
       if (moveResult.state === PIECE_STATE.TRACK) {
         const capturedPieces = checkForCaptures(
           updatedPieces,
@@ -206,6 +207,7 @@ export function gameReducer(state, action) {
 
         if (capturedPieces.length > 0) {
           hasCaptured = true;
+          pointsEarned = capturedPieces.length;
           capturedPieces.forEach(cap => {
             updatedPieces[cap.id] = {
               ...cap,
@@ -228,6 +230,14 @@ export function gameReducer(state, action) {
           });
         }
       }
+
+      // Automatic kill scoring: award +1 point per captured opponent pawn to the capturing player
+      const updatedScores = pointsEarned > 0
+        ? {
+            ...state.scores,
+            [currentPlayer.id]: (state.scores[currentPlayer.id] || 0) + pointsEarned
+          }
+        : state.scores;
 
       // Check piece finish
       const hasFinished = moveResult.isFinished;
@@ -269,6 +279,7 @@ export function gameReducer(state, action) {
         return {
           ...state,
           pieces: updatedPieces,
+          scores: updatedScores,
           diceRolled: false,
           diceValue: null,
           legalMoves: [],
@@ -301,6 +312,7 @@ export function gameReducer(state, action) {
       return {
         ...state,
         pieces: updatedPieces,
+        scores: updatedScores,
         currentPlayerIndex: nextPlayerIndex,
         diceValue: grantsBonus ? state.diceValue : null,
         diceRolled: false,

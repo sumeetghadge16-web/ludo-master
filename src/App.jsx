@@ -10,7 +10,6 @@ import { PlayerSetup } from './components/PlayerSetup.jsx';
 import { RulesModal } from './components/RulesModal.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
 import { WinnerModal } from './components/WinnerModal.jsx';
-import { ConfirmModal } from './components/ConfirmModal.jsx';
 
 import './styles/global.css';
 import './styles/board.css';
@@ -24,18 +23,12 @@ export function App() {
     movePiece,
     passTurn,
     startNewGame,
-    adjustScore,
-    resetPlayerScore,
-    resetAllScores,
-    undoMove,
-    updateSettings,
-    debugSetDice
+    updateSettings
   } = useGame(4);
 
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isResetScoresConfirmOpen, setIsResetScoresConfirmOpen] = useState(false);
 
   const currentPlayer = state.players[state.currentPlayerIndex] || state.players[0];
 
@@ -72,8 +65,6 @@ export function App() {
                 isCurrentTurn={idx === state.currentPlayerIndex && !state.winner}
                 score={state.scores[player.id]}
                 pieces={state.pieces}
-                onAdjustScore={adjustScore}
-                onResetScore={resetPlayerScore}
               />
             ))}
           </div>
@@ -99,17 +90,12 @@ export function App() {
               currentPlayer={currentPlayer}
               legalMoves={state.legalMoves}
               onRoll={rollDice}
-              onDebugSetDice={debugSetDice}
               isWon={!!state.winner}
             />
 
             <GameControls
-              canUndo={state.undoStack.length > 0 && !state.winner}
-              undoCount={state.undoStack.length}
-              onUndo={undoMove}
               canPass={state.diceRolled && state.legalMoves.length === 0 && !state.winner}
               onPass={passTurn}
-              onResetAllScores={() => setIsResetScoresConfirmOpen(true)}
             />
 
             <RecentMoves history={state.gameHistory} />
@@ -145,19 +131,6 @@ export function App() {
         onNewGame={() => {
           setIsSetupOpen(true);
         }}
-      />
-
-      <ConfirmModal
-        isOpen={isResetScoresConfirmOpen}
-        title="Reset All Scores?"
-        message="This will reset all player scores back to 0 without affecting your pieces or the current board state."
-        confirmLabel="Reset All Scores"
-        isDestructive={false}
-        onConfirm={() => {
-          resetAllScores();
-          setIsResetScoresConfirmOpen(false);
-        }}
-        onCancel={() => setIsResetScoresConfirmOpen(false)}
       />
     </div>
   );

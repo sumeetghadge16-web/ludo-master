@@ -49,11 +49,15 @@ export function Dice({
   };
 
   const canRoll = !isRolling && !diceRolled && !isWon;
-  const isAllBaseMoves =
-    legalMoves.length > 1 &&
-    pieces &&
-    legalMoves.every(id => pieces[id]?.state === PIECE_STATE.BASE);
-  const isAutoMoving = legalMoves.length === 1 || isAllBaseMoves;
+  const playerPieces = Object.values(pieces).filter(
+    p => p.playerId === currentPlayer.id
+  );
+  const pawnsOutsideBase = playerPieces.filter(
+    p => p.state === PIECE_STATE.TRACK || p.state === PIECE_STATE.HOME_LANE
+  );
+  const isAutoMoving =
+    pawnsOutsideBase.length === 1 &&
+    legalMoves.includes(pawnsOutsideBase[0]?.id);
 
   return (
     <div className="dice-panel-card">
@@ -108,7 +112,7 @@ export function Dice({
             isAutoMoving ? (
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
                 <Sparkles size={14} color={colorDef.hex} />
-                {isAllBaseMoves ? 'Opening piece from base...' : 'Moving pawn automatically...'}
+                Moving pawn automatically...
               </span>
             ) : (
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>

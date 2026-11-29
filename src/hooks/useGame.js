@@ -59,32 +59,31 @@ export function useGame(initialPlayerCount = 4) {
     };
   }, [state.diceRolled, state.legalMoves.length, state.winner]);
 
-  // Handle automatic piece move when only 1 pawn can move or all moves are identical in base
+  // Handle automatic piece move when a player has only ONE pawn outside the base
   useEffect(() => {
     if (state.diceRolled && !state.winner && !state.isRolling) {
-      // Case 1: Exactly one piece can legally move (e.g. only 1 pawn on the board)
-      if (state.legalMoves.length === 1) {
-        const pieceIdToMove = state.legalMoves[0];
-        autoMoveTimerRef.current = setTimeout(() => {
-          dispatch({
-            type: ACTION_TYPES.MOVE_PIECE,
-            payload: { pieceId: pieceIdToMove }
-          });
-        }, 650);
-      }
-      // Case 2: All legal moves are in base (e.g. rolled a 6 with 0 pieces on board)
-      else if (state.legalMoves.length > 1) {
-        const allInBase = state.legalMoves.every(
-          id => state.pieces[id]?.state === PIECE_STATE.BASE
-        );
-        if (allInBase) {
-          const firstBasePieceId = state.legalMoves[0];
+      const currentPlayer = state.players[state.currentPlayerIndex];
+      if (!currentPlayer) return;
+
+      const playerPieces = Object.values(state.pieces).filter(
+        p => p.playerId === currentPlayer.id
+      );
+
+      // Active pawns currently on the board (outside the base)
+      const pawnsOutsideBase = playerPieces.filter(
+        p => p.state === PIECE_STATE.TRACK || p.state === PIECE_STATE.HOME_LANE
+      );
+
+      // When a player has only ONE pawn outside the base, that pawn automatically moves according to the dice roll
+      if (pawnsOutsideBase.length === 1) {
+        const singlePawn = pawnsOutsideBase[0];
+        if (state.legalMoves.includes(singlePawn.id)) {
           autoMoveTimerRef.current = setTimeout(() => {
             dispatch({
               type: ACTION_TYPES.MOVE_PIECE,
-              payload: { pieceId: firstBasePieceId }
+              payload: { pieceId: singlePawn.id }
             });
-          }, 650);
+          }, 500);
         }
       }
     }
@@ -94,7 +93,7 @@ export function useGame(initialPlayerCount = 4) {
         clearTimeout(autoMoveTimerRef.current);
       }
     };
-  }, [state.diceRolled, state.legalMoves, state.winner, state.isRolling, state.pieces]);
+  }, [state.diceRolled, state.legalMoves, state.winner, state.isRolling, state.pieces, state.players, state.currentPlayerIndex]);
 
   // User Actions
   const rollDice = useCallback(() => {

@@ -142,10 +142,12 @@ describe('Complete Gameplay End-to-End Simulation', () => {
     // Move piece 4 home
     state = gameReducer(state, { type: ACTION_TYPES.MOVE_PIECE, payload: { pieceId: 'p1_3' } });
 
-    // Check Victory
-    expect(state.gameStatus).toBe('won');
-    expect(state.winner).not.toBeNull();
-    expect(state.winner.id).toBe('p1');
+    // Check 1st place awarded and game continues
+    expect(state.rankings.length).toBe(1);
+    expect(state.rankings[0].rank).toBe(1);
+    expect(state.rankings[0].playerId).toBe('p1');
+    expect(state.gameStatus).toBe('playing');
+    expect(state.currentPlayerIndex).toBe(1); // Turn passed to Player 2
     expect(state.pieces['p1_3'].state).toBe(PIECE_STATE.FINISHED);
   });
 });

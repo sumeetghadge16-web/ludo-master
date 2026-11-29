@@ -30,6 +30,7 @@ export function App() {
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
+  const isGameComplete = state.gameStatus === 'completed' || (state.rankings && state.rankings.length === state.players.length);
   const currentPlayer = state.players[state.currentPlayerIndex] || state.players[0];
 
   const handleRematch = () => {
@@ -58,15 +59,19 @@ export function App() {
               <span style={{ fontSize: '12px', fontWeight: 600 }}>{state.players.length} Active</span>
             </div>
 
-            {state.players.map((player, idx) => (
-              <PlayerCard
-                key={player.id}
-                player={player}
-                isCurrentTurn={idx === state.currentPlayerIndex && !state.winner}
-                score={state.scores[player.id]}
-                pieces={state.pieces}
-              />
-            ))}
+            {state.players.map((player, idx) => {
+              const playerRank = state.rankings?.find(r => r.playerId === player.id);
+              return (
+                <PlayerCard
+                  key={player.id}
+                  player={player}
+                  isCurrentTurn={idx === state.currentPlayerIndex && !isGameComplete && !playerRank}
+                  score={state.scores[player.id]}
+                  pieces={state.pieces}
+                  rank={playerRank}
+                />
+              );
+            })}
           </div>
 
           {/* Center Column: Interactive Ludo Board */}
@@ -91,11 +96,11 @@ export function App() {
               legalMoves={state.legalMoves}
               pieces={state.pieces}
               onRoll={rollDice}
-              isWon={!!state.winner}
+              isWon={isGameComplete}
             />
 
             <GameControls
-              canPass={state.diceRolled && state.legalMoves.length === 0 && !state.winner}
+              canPass={state.diceRolled && state.legalMoves.length === 0 && !isGameComplete}
               onPass={passTurn}
             />
 
@@ -126,8 +131,9 @@ export function App() {
       />
 
       <WinnerModal
-        isOpen={!!state.winner}
-        winner={state.winner}
+        isOpen={isGameComplete}
+        winner={state.winner || state.rankings?.[0]}
+        rankings={state.rankings || []}
         onPlayAgain={handleRematch}
         onNewGame={() => {
           setIsSetupOpen(true);

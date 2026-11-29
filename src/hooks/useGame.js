@@ -30,13 +30,24 @@ export function useGame(initialPlayerCount = 4) {
       } else {
         sound.playMove();
       }
-    } else if (type === 'WINNER') {
+    } else if (type === 'PLAYER_FINISHED') {
+      sound.playFinish();
+      try {
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          origin: { y: 0.6 }
+        });
+      } catch {
+        // fallback
+      }
+    } else if (type === 'COMPLETED' || type === 'WINNER') {
       sound.playVictory();
       try {
         confetti({
-          particleCount: 120,
-          spread: 70,
-          origin: { y: 0.6 }
+          particleCount: 140,
+          spread: 80,
+          origin: { y: 0.5 }
         });
       } catch {
         // fallback
@@ -44,9 +55,11 @@ export function useGame(initialPlayerCount = 4) {
     }
   }, [state.lastActionInfo, sound]);
 
+  const isGameComplete = state.gameStatus === 'completed' || (state.rankings && state.rankings.length === state.players.length);
+
   // Handle automatic turn pass when no legal moves exist
   useEffect(() => {
-    if (state.diceRolled && state.legalMoves.length === 0 && !state.winner) {
+    if (state.diceRolled && state.legalMoves.length === 0 && !isGameComplete) {
       autoPassTimerRef.current = setTimeout(() => {
         dispatch({ type: ACTION_TYPES.PASS_TURN });
       }, 1400);
@@ -57,11 +70,11 @@ export function useGame(initialPlayerCount = 4) {
         clearTimeout(autoPassTimerRef.current);
       }
     };
-  }, [state.diceRolled, state.legalMoves.length, state.winner]);
+  }, [state.diceRolled, state.legalMoves.length, isGameComplete]);
 
   // Handle automatic piece move when a player has only ONE pawn outside the base
   useEffect(() => {
-    if (state.diceRolled && !state.winner && !state.isRolling) {
+    if (state.diceRolled && !isGameComplete && !state.isRolling) {
       const currentPlayer = state.players[state.currentPlayerIndex];
       if (!currentPlayer) return;
 
@@ -74,10 +87,19 @@ export function useGame(initialPlayerCount = 4) {
         p => p.state === PIECE_STATE.TRACK || p.state === PIECE_STATE.HOME_LANE
       );
 
-      // When a player has only ONE pawn outside the base, that pawn automatically moves according to the dice roll
+      const pawnsInBase = playerPieces.filter(
+        p => p.state === PIECE_STATE.BASE
+      );
+
+      // When a player has only ONE pawn outside the base:
+      // When dice roll is NOT 6: automatically move that pawn.
+      // When dice roll IS 6 and pawns exist in base: do NOT move automatically.
+      // Instead, allow the player to choose: 1. Move existing pawn by 6, or 2. Bring pawn from base.
       if (pawnsOutsideBase.length === 1) {
         const singlePawn = pawnsOutsideBase[0];
-        if (state.legalMoves.includes(singlePawn.id)) {
+        const isRollSixWithBasePawns = state.diceValue === 6 && pawnsInBase.length > 0;
+
+        if (!isRollSixWithBasePawns && state.legalMoves.includes(singlePawn.id)) {
           autoMoveTimerRef.current = setTimeout(() => {
             dispatch({
               type: ACTION_TYPES.MOVE_PIECE,
@@ -93,11 +115,11 @@ export function useGame(initialPlayerCount = 4) {
         clearTimeout(autoMoveTimerRef.current);
       }
     };
-  }, [state.diceRolled, state.legalMoves, state.winner, state.isRolling, state.pieces, state.players, state.currentPlayerIndex]);
+  }, [state.diceRolled, state.diceValue, state.legalMoves, isGameComplete, state.isRolling, state.pieces, state.players, state.currentPlayerIndex]);
 
   // User Actions
   const rollDice = useCallback(() => {
-    if (state.isRolling || state.diceRolled || state.winner) return;
+    if (state.isRolling || state.diceRolled || isGameComplete) return;
 
     if (autoPassTimerRef.current) {
       clearTimeout(autoPassTimerRef.current);
@@ -118,10 +140,10 @@ export function useGame(initialPlayerCount = 4) {
         payload: { value: randomValue }
       });
     }, 550);
-  }, [state.isRolling, state.diceRolled, state.winner]);
+  }, [state.isRolling, state.diceRolled, isGameComplete]);
 
   const movePiece = useCallback((pieceId) => {
-    if (!state.diceRolled || state.winner) return;
+    if (!state.diceRolled || isGameComplete) return;
     if (autoMoveTimerRef.current) {
       clearTimeout(autoMoveTimerRef.current);
       autoMoveTimerRef.current = null;
@@ -130,10 +152,10 @@ export function useGame(initialPlayerCount = 4) {
       type: ACTION_TYPES.MOVE_PIECE,
       payload: { pieceId }
     });
-  }, [state.diceRolled, state.winner]);
+  }, [state.diceRolled, isGameComplete]);
 
   const passTurn = useCallback(() => {
-    if (!state.diceRolled || state.winner) return;
+    if (!state.diceRolled || isGameComplete) return;
     if (autoPassTimerRef.current) {
       clearTimeout(autoPassTimerRef.current);
       autoPassTimerRef.current = null;
@@ -143,7 +165,7 @@ export function useGame(initialPlayerCount = 4) {
       autoMoveTimerRef.current = null;
     }
     dispatch({ type: ACTION_TYPES.PASS_TURN });
-  }, [state.diceRolled, state.winner]);
+  }, [state.diceRolled, isGameComplete]);
 
   const startNewGame = useCallback((playerCount, customPlayers, settings) => {
     if (autoPassTimerRef.current) clearTimeout(autoPassTimerRef.current);

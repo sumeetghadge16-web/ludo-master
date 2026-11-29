@@ -55,8 +55,17 @@ export function Dice({
   const pawnsOutsideBase = playerPieces.filter(
     p => p.state === PIECE_STATE.TRACK || p.state === PIECE_STATE.HOME_LANE
   );
+  const pawnsInBase = playerPieces.filter(
+    p => p.state === PIECE_STATE.BASE
+  );
+  const isRollSixWithBaseChoice =
+    pawnsOutsideBase.length === 1 &&
+    diceValue === 6 &&
+    pawnsInBase.length > 0;
+
   const isAutoMoving =
     pawnsOutsideBase.length === 1 &&
+    !isRollSixWithBaseChoice &&
     legalMoves.includes(pawnsOutsideBase[0]?.id);
 
   return (
@@ -113,6 +122,11 @@ export function Dice({
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
                 <Sparkles size={14} color={colorDef.hex} />
                 Moving pawn automatically...
+              </span>
+            ) : isRollSixWithBaseChoice ? (
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                <Sparkles size={14} color={colorDef.hex} />
+                Choose: Advance pawn by 6 or bring out a new pawn
               </span>
             ) : (
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>

@@ -6,7 +6,8 @@ export function PlayerCard({
   player,
   isCurrentTurn,
   score,
-  pieces
+  pieces,
+  rank
 }) {
   const colorDef = PLAYER_COLORS[player.color] || {
     hex: '#EF4444',
@@ -38,7 +39,26 @@ export function PlayerCard({
           </div>
         </div>
 
-        {isCurrentTurn && (
+        {rank ? (
+          <span
+            className="player-rank-tag"
+            style={{
+              backgroundColor: rank.rank === 1 ? '#FEF3C7' : rank.rank === 2 ? '#F1F5F9' : rank.rank === 3 ? '#FFEDD5' : '#F8FAFC',
+              borderColor: rank.rank === 1 ? '#F59E0B' : rank.rank === 2 ? '#94A3B8' : rank.rank === 3 ? '#F97316' : '#CBD5E1',
+              color: rank.rank === 1 ? '#B45309' : rank.rank === 2 ? '#334155' : rank.rank === 3 ? '#C2410C' : '#64748B',
+              fontWeight: 800,
+              fontSize: '11px',
+              padding: '3px 8px',
+              borderRadius: '12px',
+              border: '1px solid',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {rank.rank === 1 ? '🥇 1st Place' : rank.rank === 2 ? '🥈 2nd Place' : rank.rank === 3 ? '🥉 3rd Place' : `${rank.rank}th Place`}
+          </span>
+        ) : isCurrentTurn ? (
           <span
             className="active-turn-tag"
             style={{
@@ -49,7 +69,7 @@ export function PlayerCard({
           >
             Turn
           </span>
-        )}
+        ) : null}
       </div>
 
       {/* Piece counters */}

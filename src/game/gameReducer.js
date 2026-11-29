@@ -1,8 +1,8 @@
 import { DEFAULT_RULES, DEFAULT_PLAYER_SETUPS, PIECE_STATE } from './constants.js';
-import { initializePieces, getColorConfigForPlayer, checkWinner } from './gameUtils.js';
+import { initializePieces, getColorConfigForPlayer, calculatePlayerStats } from './gameUtils.js';
 import { getLegalMovesForPlayer, calculateMoveResult } from './movement.js';
 import { checkForCaptures } from './captures.js';
-import { getNextPlayerIndex, shouldGrantExtraTurn } from './turnManager.js';
+import { getNextActivePlayerIndex, shouldGrantExtraTurn } from './turnManager.js';
 import { buildExtendedBoardData } from './boardLayouts.js';
 
 export const ACTION_TYPES = {
@@ -40,8 +40,9 @@ export function createInitialState(playerCount = 4, customPlayers = null, custom
     consecutiveSixes: 0,
     pieces,
     legalMoves: [],
-    gameStatus: 'playing', // 'playing' | 'won'
+    gameStatus: 'playing', // 'playing' | 'completed'
     winner: null,
+    rankings: [],
     gameHistory: [
       {
         id: 'init-0',
@@ -84,7 +85,11 @@ export function gameReducer(state, action) {
 
       // Rule: Three consecutive sixes penalty
       if (state.settings.consecutiveSixPenalty && newConsecutiveSixes >= 3) {
-        const nextPlayerIdx = getNextPlayerIndex(state.currentPlayerIndex, state.players.length);
+        const nextPlayerIdx = getNextActivePlayerIndex(
+          state.currentPlayerIndex,
+          state.players,
+          state.rankings
+        );
         const historyItem = {
           id: `hist-${Date.now()}-${Math.random()}`,
           timestamp: Date.now(),
@@ -162,6 +167,7 @@ export function gameReducer(state, action) {
         pieces: JSON.parse(JSON.stringify(state.pieces)),
         legalMoves: [...state.legalMoves],
         scores: { ...state.scores },
+        rankings: JSON.parse(JSON.stringify(state.rankings || [])),
         gameHistory: [...state.gameHistory]
       };
 
@@ -263,35 +269,95 @@ export function gameReducer(state, action) {
         });
       }
 
-      // Check winner
-      const winner = checkWinner(updatedPieces, state.players);
-      if (winner) {
+      // Check player completion and update rankings
+      const currentStats = calculatePlayerStats(updatedPieces, currentPlayer.id);
+      const isPlayerNewlyFinished = currentStats.isComplete && !state.rankings.some(r => r.playerId === currentPlayer.id);
+
+      let updatedRankings = state.rankings || [];
+      if (isPlayerNewlyFinished) {
+        const rank = updatedRankings.length + 1;
+        const rankSuffix = rank === 1 ? '1st' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `${rank}th`;
+        const rankingItem = {
+          rank,
+          rankLabel: `${rankSuffix} Place`,
+          playerId: currentPlayer.id,
+          playerName: currentPlayer.name,
+          playerColor: currentPlayer.color,
+          timestamp: Date.now()
+        };
+        updatedRankings = [...updatedRankings, rankingItem];
+
+        historyEntries.push({
+          id: `rank-${Date.now()}-${currentPlayer.id}`,
+          timestamp: Date.now(),
+          type: 'RANK',
+          playerId: currentPlayer.id,
+          playerName: currentPlayer.name,
+          playerColor: currentPlayer.color,
+          text: `🎉 ${currentPlayer.name} finished in ${rankSuffix} place!`
+        });
+      }
+
+      // Check if all players have completed the game
+      const isAllFinished = updatedRankings.length === state.players.length;
+      if (isAllFinished) {
+        const firstPlace = updatedRankings[0];
         const winHistoryItem = {
           id: `win-${Date.now()}`,
           timestamp: Date.now(),
           type: 'WIN',
-          playerId: winner.id,
-          playerName: winner.name,
-          playerColor: winner.color,
-          text: `🎉 ${winner.name} won the game!`
+          playerId: firstPlace.playerId,
+          playerName: firstPlace.playerName,
+          playerColor: firstPlace.playerColor,
+          text: `🏆 All players have finished! Game Complete!`
         };
 
         return {
           ...state,
           pieces: updatedPieces,
           scores: updatedScores,
+          rankings: updatedRankings,
           diceRolled: false,
           diceValue: null,
           legalMoves: [],
-          gameStatus: 'won',
-          winner,
+          gameStatus: 'completed',
+          winner: firstPlace,
           gameHistory: [winHistoryItem, ...historyEntries, ...state.gameHistory].slice(0, 50),
           undoStack: [snapshot, ...state.undoStack].slice(0, 20),
-          lastActionInfo: { type: 'WINNER', player: winner }
+          lastActionInfo: { type: 'COMPLETED', rankings: updatedRankings, winner: firstPlace }
         };
       }
 
-      // Determine next turn
+      // If this player just finished all their pawns, they must NOT receive another turn.
+      // Automatically rotate turn to the next active player.
+      if (isPlayerNewlyFinished) {
+        const nextPlayerIndex = getNextActivePlayerIndex(
+          state.currentPlayerIndex,
+          state.players,
+          updatedRankings
+        );
+
+        return {
+          ...state,
+          pieces: updatedPieces,
+          scores: updatedScores,
+          rankings: updatedRankings,
+          currentPlayerIndex: nextPlayerIndex,
+          diceValue: null,
+          diceRolled: false,
+          consecutiveSixes: 0,
+          legalMoves: [],
+          gameHistory: [...historyEntries, ...state.gameHistory].slice(0, 50),
+          undoStack: [snapshot, ...state.undoStack].slice(0, 20),
+          lastActionInfo: {
+            type: 'PLAYER_FINISHED',
+            player: currentPlayer,
+            rank: updatedRankings[updatedRankings.length - 1].rank
+          }
+        };
+      }
+
+      // Determine next turn for active players
       const rolledSix = state.diceValue === 6;
       const grantsBonus = shouldGrantExtraTurn({
         rolledSix,
@@ -305,7 +371,11 @@ export function gameReducer(state, action) {
       let nextConsecutiveSixes = state.consecutiveSixes;
 
       if (!grantsBonus) {
-        nextPlayerIndex = getNextPlayerIndex(state.currentPlayerIndex, state.players.length);
+        nextPlayerIndex = getNextActivePlayerIndex(
+          state.currentPlayerIndex,
+          state.players,
+          updatedRankings
+        );
         nextConsecutiveSixes = 0;
       }
 
@@ -313,6 +383,7 @@ export function gameReducer(state, action) {
         ...state,
         pieces: updatedPieces,
         scores: updatedScores,
+        rankings: updatedRankings,
         currentPlayerIndex: nextPlayerIndex,
         diceValue: grantsBonus ? state.diceValue : null,
         diceRolled: false,
@@ -331,7 +402,11 @@ export function gameReducer(state, action) {
     }
 
     case ACTION_TYPES.PASS_TURN: {
-      const nextPlayerIdx = getNextPlayerIndex(state.currentPlayerIndex, state.players.length);
+      const nextPlayerIdx = getNextActivePlayerIndex(
+        state.currentPlayerIndex,
+        state.players,
+        state.rankings
+      );
       const currentPlayer = state.players[state.currentPlayerIndex];
       const historyItem = {
         id: `pass-${Date.now()}`,

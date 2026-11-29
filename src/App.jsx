@@ -89,6 +89,7 @@ export function App() {
               isRolling={state.isRolling}
               currentPlayer={currentPlayer}
               legalMoves={state.legalMoves}
+              pieces={state.pieces}
               onRoll={rollDice}
               isWon={!!state.winner}
             />

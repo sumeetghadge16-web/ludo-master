@@ -5,12 +5,14 @@ import {
   createInitialState,
   ACTION_TYPES
 } from '../game/gameReducer.js';
+import { PIECE_STATE } from '../game/constants.js';
 import { useSound } from './useSound.js';
 
 export function useGame(initialPlayerCount = 4) {
   const [state, dispatch] = useReducer(gameReducer, initialPlayerCount, createInitialState);
   const sound = useSound(state.settings.soundEnabled);
   const autoPassTimerRef = useRef(null);
+  const autoMoveTimerRef = useRef(null);
 
   // Trigger audio & visual effects based on state.lastActionInfo
   useEffect(() => {
@@ -57,9 +59,55 @@ export function useGame(initialPlayerCount = 4) {
     };
   }, [state.diceRolled, state.legalMoves.length, state.winner]);
 
+  // Handle automatic piece move when only 1 pawn can move or all moves are identical in base
+  useEffect(() => {
+    if (state.diceRolled && !state.winner && !state.isRolling) {
+      // Case 1: Exactly one piece can legally move (e.g. only 1 pawn on the board)
+      if (state.legalMoves.length === 1) {
+        const pieceIdToMove = state.legalMoves[0];
+        autoMoveTimerRef.current = setTimeout(() => {
+          dispatch({
+            type: ACTION_TYPES.MOVE_PIECE,
+            payload: { pieceId: pieceIdToMove }
+          });
+        }, 650);
+      }
+      // Case 2: All legal moves are in base (e.g. rolled a 6 with 0 pieces on board)
+      else if (state.legalMoves.length > 1) {
+        const allInBase = state.legalMoves.every(
+          id => state.pieces[id]?.state === PIECE_STATE.BASE
+        );
+        if (allInBase) {
+          const firstBasePieceId = state.legalMoves[0];
+          autoMoveTimerRef.current = setTimeout(() => {
+            dispatch({
+              type: ACTION_TYPES.MOVE_PIECE,
+              payload: { pieceId: firstBasePieceId }
+            });
+          }, 650);
+        }
+      }
+    }
+
+    return () => {
+      if (autoMoveTimerRef.current) {
+        clearTimeout(autoMoveTimerRef.current);
+      }
+    };
+  }, [state.diceRolled, state.legalMoves, state.winner, state.isRolling, state.pieces]);
+
   // User Actions
   const rollDice = useCallback(() => {
     if (state.isRolling || state.diceRolled || state.winner) return;
+
+    if (autoPassTimerRef.current) {
+      clearTimeout(autoPassTimerRef.current);
+      autoPassTimerRef.current = null;
+    }
+    if (autoMoveTimerRef.current) {
+      clearTimeout(autoMoveTimerRef.current);
+      autoMoveTimerRef.current = null;
+    }
 
     dispatch({ type: ACTION_TYPES.ROLL_DICE_START });
 
@@ -75,6 +123,10 @@ export function useGame(initialPlayerCount = 4) {
 
   const movePiece = useCallback((pieceId) => {
     if (!state.diceRolled || state.winner) return;
+    if (autoMoveTimerRef.current) {
+      clearTimeout(autoMoveTimerRef.current);
+      autoMoveTimerRef.current = null;
+    }
     dispatch({
       type: ACTION_TYPES.MOVE_PIECE,
       payload: { pieceId }
@@ -83,10 +135,20 @@ export function useGame(initialPlayerCount = 4) {
 
   const passTurn = useCallback(() => {
     if (!state.diceRolled || state.winner) return;
+    if (autoPassTimerRef.current) {
+      clearTimeout(autoPassTimerRef.current);
+      autoPassTimerRef.current = null;
+    }
+    if (autoMoveTimerRef.current) {
+      clearTimeout(autoMoveTimerRef.current);
+      autoMoveTimerRef.current = null;
+    }
     dispatch({ type: ACTION_TYPES.PASS_TURN });
   }, [state.diceRolled, state.winner]);
 
   const startNewGame = useCallback((playerCount, customPlayers, settings) => {
+    if (autoPassTimerRef.current) clearTimeout(autoPassTimerRef.current);
+    if (autoMoveTimerRef.current) clearTimeout(autoMoveTimerRef.current);
     dispatch({
       type: ACTION_TYPES.START_NEW_GAME,
       payload: { playerCount, customPlayers, settings }
@@ -115,10 +177,10 @@ export function useGame(initialPlayerCount = 4) {
     dispatch({ type: ACTION_TYPES.UNDO_MOVE });
   }, []);
 
-  const updateSettings = useCallback((settings) => {
+  const updateSettings = useCallback((newSettings) => {
     dispatch({
       type: ACTION_TYPES.UPDATE_SETTINGS,
-      payload: settings
+      payload: newSettings
     });
   }, []);
 

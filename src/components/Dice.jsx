@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dices, Sparkles } from 'lucide-react';
-import { PLAYER_COLORS } from '../game/constants.js';
+import { PLAYER_COLORS, PIECE_STATE } from '../game/constants.js';
 
 export function Dice({
   diceValue,
@@ -8,6 +8,7 @@ export function Dice({
   isRolling,
   currentPlayer,
   legalMoves = [],
+  pieces = {},
   onRoll,
   isWon
 }) {
@@ -27,7 +28,10 @@ export function Dice({
       3: [[1, 1], [2, 2], [3, 3]],
       4: [[1, 1], [1, 3], [3, 1], [3, 3]],
       5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
-      6: [[1, 1], [1, 2], [1, 3], [3, 1], [3, 2], [3, 3]]
+      6: [
+        [1, 1], [2, 1], [3, 1],
+        [1, 3], [2, 3], [3, 3]
+      ]
     };
 
     const pips = pipMap[val] || [];
@@ -45,24 +49,29 @@ export function Dice({
   };
 
   const canRoll = !isRolling && !diceRolled && !isWon;
+  const isAllBaseMoves =
+    legalMoves.length > 1 &&
+    pieces &&
+    legalMoves.every(id => pieces[id]?.state === PIECE_STATE.BASE);
+  const isAutoMoving = legalMoves.length === 1 || isAllBaseMoves;
 
   return (
     <div className="dice-panel-card">
-      <div className="dice-player-banner">
+      <div className="dice-turn-header">
         <span
-          className="dice-player-dot"
+          className="player-color-indicator-dot"
           style={{ backgroundColor: colorDef.hex }}
         />
-        <span className="dice-player-name">{currentPlayer.name}&apos;s Turn</span>
+        <span className="player-turn-name">{currentPlayer.name}&apos;s Turn</span>
       </div>
 
-      <div className="dice-face-wrapper">
+      <div className="dice-box-area">
         <div
-          className={`traditional-die ${isRolling ? 'rolling' : ''}`}
+          className={`traditional-dice ${isRolling ? 'rolling' : ''}`}
           onClick={canRoll ? onRoll : undefined}
           style={{
             cursor: canRoll ? 'pointer' : 'default',
-            borderColor: colorDef.borderHex || '#CBD5E1'
+            borderColor: colorDef.hex || '#CBD5E1'
           }}
           title={canRoll ? 'Click die or button to roll' : undefined}
         >
@@ -96,10 +105,17 @@ export function Dice({
           }}
         >
           {legalMoves.length > 0 ? (
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-              <Sparkles size={14} color={colorDef.hex} />
-              Click a highlighted piece to move
-            </span>
+            isAutoMoving ? (
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                <Sparkles size={14} color={colorDef.hex} />
+                {isAllBaseMoves ? 'Opening piece from base...' : 'Moving pawn automatically...'}
+              </span>
+            ) : (
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                <Sparkles size={14} color={colorDef.hex} />
+                Click a highlighted piece to move
+              </span>
+            )
           ) : (
             'No moves available. Passing turn...'
           )}
